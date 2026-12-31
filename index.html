@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AC8 出撃記録</title>
+<meta name="claude:search" content="エースコンバット8の進捗チェックアプリ。難易度ごとの全30ミッションのランクと、条件付きネームド機31機の撃墜状況を記録できる。">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9eef3;--card:#fff;--ink:#10243a;--sub:#566b80;--line:#c5d1dc;--accent:#1565a8;--gold:#f2b705}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1929;--card:#14263b;--ink:#e6eef6;--sub:#93a9be;--line:#2a425d;--accent:#5eb3f0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1929;--card:#14263b;--ink:#e6eef6;--sub:#93a9be;--line:#2a425d;--accent:#5eb3f0}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px 12px 40px}
+h1,.num,button b{font-family:"Barlow Condensed",sans-serif}
+h1{font-size:32px;margin:0 0 4px}
+nav{display:flex;gap:4px;margin:8px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;min-height:38px;padding:4px;cursor:pointer}
+nav button{flex:1;font-size:13px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+button.s[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#10243a}
+button:focus-visible{outline:3px solid var(--gold)}
+#sum{margin:10px 0;font-size:14px;color:var(--sub)}
+.num{font-size:26px;color:var(--ink)}
+.row{display:flex;align-items:center;gap:4px;padding:5px 0;border-bottom:1px solid var(--line)}
+.row .num{width:44px}
+.row button{flex:1;font-size:17px}
+.ace{display:flex;gap:10px;width:100%;text-align:left;margin:6px 0;padding:8px 10px}
+.ace .num{width:30px;color:inherit}
+.ace b{font-size:20px}
+.ace small{display:block}
+#status{font-size:12px;color:var(--sub)}
+.cond{font-size:12px;color:var(--sub);padding-left:48px}
+.title{font-weight:700;padding:8px 0 0 48px}
+.en{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>AC8 出撃記録</h1>
+<div id="status">読み込み中…</div>
+<nav id="tabs"></nav>
+<nav id="sub"></nav>
+<div id="sum"></div>
+<div id="list"></div>
+</main>
+<script>
+const DIFF=['ROOKIE','PILOT','VETERAN','ELITE','ACE'],RANK=['D','C','B','A','S'];
+const ACES=`1|Gigas|Mirage 2000-5|TGT以外の敵航空機を全機撃墜
+2|Crematio|A-6E|開始3分以内に敵機を4機以上撃墜
+3|Raia|F/A-18C|爆撃機が基地に着く前に全機撃墜
+4|Auster|Gripen E|トンネルに入る（東から西へ抜ける）
+5|Custos|Su-25SM|LCACを失わずに前半戦を終える
+6|Flamma|MiG-31B|開始3分以内にTGTを5つ以上破壊
+7|Orcus|EA-6B|陸上イージス艦を誘爆で破壊
+8|Tessera|MiG-21bis|TGT以外の地上兵器もすべて破壊
+9|Judex|MiG-29A|戦艦が2本目の減速ラインに着く前に副履帯を全破壊
+10|Vorago|F-15C|レーザー照準開始から70秒以内に飛行船を1隻破壊
+11|Larus|F-14D|ポダルゲ全滅より先にシャドウ隊を全機撃墜
+12|Imber|F/A-18F|離陸から3分以内にLCACを全破壊
+13|Sicarius|Su-47|輸送機の着陸前にレーダー塔を5基以上破壊
+15|Lupus|Su-33|ラドーンを1隻撃破（2隻目の撃破前に撃墜する）
+16|Currus|F-16C|3隻目の偽装船がUAVを射出後、UAVがなくなる前に撃墜
+17|Avus|F-4E|後半爆撃のカウント開始から2分30秒以内にTGT殲滅
+18|Curis|F-15J|バクスター救出イベント前にShadow24を撃墜
+19|Aleator|F/A-18E|Su-47を全機撃墜（後半の増援も含む）
+20|Periodus|Su-35S|B-2を1機以上撃墜
+21|Alienus|EA-18G|敵艦船をすべて撃沈
+22|Caligo|Rafale M|発見されずにケライノへ接近
+23|Milvus|A-10C|増援のGemma・Ventus隊を到着から3分以内に全滅
+23|Cantrix|FA-36|増援のGemma・Ventus隊を到着から3分以内に全滅
+24|Sabulum|Su-34|LCACをすべて上陸させる
+25|Cinis|F-15E|陸上駆逐艦と陸上イージス艦を全破壊
+25|Silacrum|EA-36|停泊中のポダルゲと海面の間を飛び抜ける
+26|Lucidius|F-2A|シーマ島の敵地上部隊を全破壊
+27|Stiria|Typhoon|メガフロートの支柱の間を飛び抜ける
+28|Harmonius|F-35C|開始5分以内に爆撃機を5機撃墜
+29|Prudens|Su-57|市街地の高架橋の下をくぐる
+30|Tegimen|F-22A|ミサイル放出前にディスペンサーを3基以上破壊`.split('\n').map(l=>l.split('|'));
+// 難易度ACEの参考値（非公式）: Sランク必要点 時間ボーナス満額の目安
+const SR=`3000 5:10,16000 10:00,16500 16:20,21000 11:00,17500 11:10,17000 17:20,53000 15:10,36900 22:30,12500 15:10,14200 12:00,44000 12:40,21500 11:30,22000 16:10,10700 12:00,19000 12:40,40000 7:10,15600 13:00,15000 9:10,26400 17:10,25000 13:40,41500 15:10,18500 12:30,51000 15:10,39000 17:00,87000 24:10,45500 23:40,130000 15:10,154000 31:00,30300 10:30,60000 25:00`.split(',').map(s=>s.split(' '));
+const TITLES=`4枚のジョーカー,流浪,パープルマジック、離陸せよ,序数艦隊壊滅戦,首都シーヴ奪還作戦,ドリンウィッチ強奪作戦,砂漠の生命線,首都シーヴ奪還作戦II,陸上戦艦絶対阻止線,レインバンド突破,マキシマム・ペイロード,暗闇の孤島,亡国の住人,脱出の2人,蝋の翼,歌い手,陸上戦艦3番艦,月と影,灯台侵犯の舟,エスコート・オービター,鳥は宇宙に放たれた,重戦略管制機を追え,エキスポシティ崩壊,ロッキーアイランド攻略戦 DAY1,ロッキーアイランド攻略戦 DAY2,艦隊交差,海上要塞ファトシア,千の輝点,月の女神,翼の歌`.split(',');
+const EN=`Jokers Wild|Nomad|Purple Magic Takes Flight|The Fall of the Numbered Fleets|Retaking of Theve|Attack on the Drinwich Airfield|A Lifeline in the Desert|Retaking of Theve II|The Land Battleship Blockade|Over the Rainband|Maximum Payload|An Island in Darkness|The People of the Lost Country|Two on the Run|Wings of Wax|Singer|Land Battleship No. 3|Moonlight and Shadows|Clearing the Lighthouse|Escort Orbiter|The Star-Bound Bird|Pursuing the HSCA|The Destruction of Expo City|The Battle of Rocky Island, Day 1|The Battle of Rocky Island, Day 2|Crossing Fleets|Fatsia, The Ocean Fortress|A Thousand Points of Light|Selene|Song of Wings`.split('|');
+const $=id=>document.getElementById(id);
+let data={},tab=0,diff=0,todo=false,col=null;
+const KEY='ac8log';
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,on,fn,cls){const b=el('button',text,cls);b.setAttribute('aria-pressed',on);b.onclick=fn;return b}
+function save(k,v){
+  data[k]=v;draw();
+  if(col){col.doc(k).set({v}).catch(()=>$('status').textContent='保存に失敗しました。もう一度タップしてください。')}
+  else{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('status').textContent='この環境では保存できません。'}}
+}
+let ready=false;
+function draw(){
+  $('tabs').replaceChildren(...['ミッションランク','ネームド機'].map((t,i)=>btn(t,tab==i,()=>{tab=i;draw()})));
+  const list=$('list'),sum=$('sum');list.replaceChildren();
+  if(!ready){$('sub').replaceChildren();sum.textContent='';return}
+  if(tab==0){
+    $('sub').replaceChildren(...DIFF.map((d,i)=>btn(d,diff==i,()=>{diff=i;draw()})));
+    let s=0,c=0;
+    for(let m=1;m<=30;m++){
+      const k=`r_${diff}_${m}`,cur=data[k]||'',row=el('div',null,'row');
+      if(cur)c++;if(cur=='S')s++;
+      row.append(el('span',String(m).padStart(2,'0'),'num'),...RANK.map(r=>{
+        const b=btn(r,cur==r,()=>save(k,cur==r?'':r),r=='S'?'s':'');
+        b.setAttribute('aria-label',`ミッション${m} ${r}ランク`);return b}));
+      const [pt,time]=SR[m-1];
+      const title=el('div',TITLES[m-1],'title');title.append(el('span',EN[m-1],'en'));
+      list.append(title,el('div',`S条件（ACE参考）${Number(pt).toLocaleString('ja-JP')}点以上　時間ボーナス満額 ${time}`,'cond'),row);
+    }
+    sum.replaceChildren('Sランク ',el('span',`${s}/30`,'num'),'　クリア ',el('span',`${c}/30`,'num'));
+  }else{
+    $('sub').replaceChildren(btn('すべて',!todo,()=>{todo=false;draw()}),btn('未撃墜だけ',todo,()=>{todo=true;draw()}));
+    let n=0;
+    ACES.forEach(([m,name,plane,cond])=>{
+      const k='n_'+name,on=!!data[k];if(on)n++;
+      if(todo&&on)return;
+      const b=btn(null,on,()=>save(k,!on),'ace'),body=el('span');
+      body.append(el('b',name),` ${plane}${on?'　撃墜済み':''}`,el('small',cond));
+      b.append(el('span',m.padStart(2,'0'),'num'),body);list.append(b);
+    });
+    sum.replaceChildren('撃墜 ',el('span',`${n}/31`,'num'),'　出現はVETERAN以上（キャンペーン1周クリア後）');
+  }
+}
+function local(){
+  try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){data={}}
+  ready=true;$('status').textContent='記録はこの端末に保存されます。';draw();
+}
+async function init(){
+  draw();
+  try{
+    const db=window.claude&&await claude.use('db'),user=db&&await claude.use('user');
+    const id=user&&await user.id();
+    if(!id)return local();
+    col=db.collection('data/users/'+id);
+    const timer=setTimeout(()=>{if(!ready)$('status').textContent='読み込めません。ページを開き直してください。'},10000);
+    col.onSnapshot(q=>{
+      if(!ready&&q.metadata&&q.metadata.fromCache&&!q.docs.length)return;
+      clearTimeout(timer);
+      data={};q.docs.forEach(d=>data[d.id]=d.data().v);
+      ready=true;$('status').textContent='記録は自分専用で、自動保存されます。';draw();
+    },()=>$('status').textContent='読み込みに失敗しました。ページを開き直してください。');
+  }catch(e){col=null;local()}
+}
+init();
+</script>
+</body>
+</html>
